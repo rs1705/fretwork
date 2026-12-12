@@ -3,6 +3,8 @@ import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // GitHub Pages serves the app from /fretwork/; local dev stays at /.
+  base: process.env.BASE_PATH ?? '/',
   plugins: [
     preact(),
     VitePWA({

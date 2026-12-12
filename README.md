@@ -2,6 +2,8 @@
 
 Bite-sized electric guitar lessons for complete beginners, Duolingo-style, that listen to you play.
 
+**Open it:** https://rs1705.github.io/fretwork/ (works on a phone; use "Add to Home Screen" to install it).
+
 - **Path** of lesson "picks" threaded on a guitar cable, in three stages: Basics → Intermediate → Advanced.
 - **Checkpoints** gate each stage: 80% to pass. Mic-checked tasks count fully; "I played it" counts half. You can test out early.
 - **9 exercise types**: explain cards, multiple choice (incl. listen-and-pick and chord diagrams), tap-the-fretboard, word-bank ordering, play a note / bend (pitch detection), play a chord (chromagram), play a sequence, tap-along rhythm with metronome, and tuning.
@@ -19,6 +21,11 @@ npm run build    # type-check + production build in dist/
 ```
 
 The microphone needs a secure context (https or localhost).
+
+## Publish
+
+Every push to `main` runs `.github/workflows/pages.yml`: it runs the tests, builds with
+`BASE_PATH=/fretwork/` and publishes `dist/` to the `gh-pages` branch, which GitHub Pages serves.
 
 ## Layout
 
