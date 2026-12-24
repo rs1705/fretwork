@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { GuitarDefs, Humbucker, MODELS, SinglePickup } from '../components/guitar/Guitars';
 import { AMP_PRESETS, GEAR, type GearItem } from '../content/gear';
 import { AmpFace } from '../components/Amp';
 
@@ -50,20 +51,22 @@ export function GearGuide() {
         <h2 id="coil-h">Single coil vs humbucker</h2>
         <div class="coils">
           <figure>
-            <svg viewBox="0 0 160 90" role="img" aria-label="Single-coil pickup: one row of six pole pieces">
-              <rect x="10" y="28" width="140" height="34" rx="17" fill="var(--card)" stroke="var(--ink)" stroke-width="3" />
-              {[0, 1, 2, 3, 4, 5].map((i) => <circle key={i} cx={30 + i * 20} cy="45" r="6" fill="var(--nickel)" stroke="var(--ink)" stroke-width="2" />)}
+            <svg viewBox="-70 -42 140 84" role="img" aria-label="Single-coil pickup: a narrow cover with one row of six magnet pole pieces, screwed down at each end.">
+              <GuitarDefs id="pu1" m={MODELS.s} />
+              <rect x="-70" y="-42" width="140" height="84" rx="10" fill="#f6f2e8" />
+              <SinglePickup id="pu1" y={0} />
+              <text x="0" y="-20" text-anchor="middle" font-size="7.5" fill="#4b5375">one row of six pole pieces</text>
             </svg>
-            <figcaption><strong>Single coil</strong><br />One coil. Bright and glassy, a little hum.</figcaption>
+            <figcaption><strong>Single coil</strong><br />One coil of wire. Bright and glassy, with a little hum.</figcaption>
           </figure>
           <figure>
-            <svg viewBox="0 0 160 90" role="img" aria-label="Humbucker: two coils side by side">
-              <rect x="10" y="12" width="140" height="66" rx="8" fill="var(--ink)" />
-              {[0, 1].map((r) => [0, 1, 2, 3, 4, 5].map((i) => (
-                <circle key={`${r}${i}`} cx={30 + i * 20} cy={30 + r * 30} r="6" fill={r ? 'var(--amber)' : 'var(--nickel)'} />
-              )))}
+            <svg viewBox="-70 -42 140 84" role="img" aria-label="Humbucker pickup: a wide metal cover with two rows of six pole pieces, one for each coil.">
+              <GuitarDefs id="pu2" m={MODELS.single} />
+              <rect x="-70" y="-42" width="140" height="84" rx="10" fill="#26150d" />
+              <Humbucker id="pu2" y={0} />
+              <text x="0" y="-32" text-anchor="middle" font-size="7.5" fill="#e9dcc0">two coils, two rows of poles</text>
             </svg>
-            <figcaption><strong>Humbucker</strong><br />Two coils cancel hum. Thicker and louder.</figcaption>
+            <figcaption><strong>Humbucker</strong><br />Two coils wired to cancel hum. Thicker, warmer and louder.</figcaption>
           </figure>
         </div>
       </section>

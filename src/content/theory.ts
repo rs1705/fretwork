@@ -46,7 +46,11 @@ export const CHORDS: Record<string, ChordShape> = {
   Dm: { name: 'Dm', frets: [-1, -1, 0, 2, 3, 1], fingers: [0, 0, 0, 2, 3, 1], tones: pcs('D', 'F', 'A') },
   G: { name: 'G', frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, 0, 0, 0, 3], tones: pcs('G', 'B', 'D') },
   C: { name: 'C', frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0], tones: pcs('C', 'E', 'G') },
-  E5: { name: 'E5', frets: [0, 2, 2, -1, -1, -1], fingers: [0, 1, 1, 0, 0, 0], tones: pcs('E', 'B') },
+  E5: { name: 'E5', frets: [0, 2, 2, -1, -1, -1], fingers: [0, 2, 3, 0, 0, 0], tones: pcs('E', 'B') },
+  D5: { name: 'D5', frets: [-1, 5, 7, 7, -1, -1], fingers: [0, 1, 3, 4, 0, 0], tones: pcs('D', 'A') },
+  F5: { name: 'F5', frets: [1, 3, 3, -1, -1, -1], fingers: [1, 3, 4, 0, 0, 0], tones: pcs('F', 'C') },
+  B5: { name: 'B5', frets: [7, 9, 9, -1, -1, -1], fingers: [1, 3, 4, 0, 0, 0], tones: pcs('B', 'F#') },
+  E5x: { name: 'E5', frets: [-1, 7, 9, 9, -1, -1], fingers: [0, 1, 3, 4, 0, 0], tones: pcs('E', 'B') },
   A5: { name: 'A5', frets: [5, 7, 7, -1, -1, -1], fingers: [1, 3, 4, 0, 0, 0], tones: pcs('A', 'E') },
   G5: { name: 'G5', frets: [3, 5, 5, -1, -1, -1], fingers: [1, 3, 4, 0, 0, 0], tones: pcs('G', 'D') },
   C5: { name: 'C5', frets: [-1, 3, 5, 5, -1, -1], fingers: [0, 1, 3, 4, 0, 0], tones: pcs('C', 'G') },
@@ -83,7 +87,44 @@ export const CHORDS: Record<string, ChordShape> = {
   Fmaj7: { name: 'Fmaj7', frets: [-1, -1, 3, 2, 1, 0], fingers: [0, 0, 3, 2, 1, 0], tones: pcs('F', 'A', 'C', 'E') },
   Cadd9: { name: 'Cadd9', frets: [-1, 3, 2, 0, 3, 0], fingers: [0, 2, 1, 0, 3, 0], tones: pcs('C', 'E', 'G', 'D') },
   Dsus2: { name: 'Dsus2', frets: [-1, -1, 0, 2, 3, 0], fingers: [0, 0, 0, 1, 3, 0], tones: pcs('D', 'E', 'A') },
+  Dsus4: { name: 'Dsus4', frets: [-1, -1, 0, 2, 3, 3], fingers: [0, 0, 0, 1, 3, 4], tones: pcs('D', 'G', 'A') },
+  Asus2: { name: 'Asus2', frets: [-1, 0, 2, 2, 0, 0], fingers: [0, 0, 1, 2, 0, 0], tones: pcs('A', 'B', 'E') },
+  Asus4: { name: 'Asus4', frets: [-1, 0, 2, 2, 3, 0], fingers: [0, 0, 1, 2, 3, 0], tones: pcs('A', 'D', 'E') },
+  Fmini: {
+    name: 'F', frets: [-1, -1, 3, 2, 1, 1], fingers: [0, 0, 3, 2, 1, 1],
+    barre: { fret: 1, from: 4, to: 5 }, tones: pcs('F', 'A', 'C'),
+  },
+  Am7: { name: 'Am7', frets: [-1, 0, 2, 0, 1, 0], fingers: [0, 0, 2, 0, 1, 0], tones: pcs('A', 'C', 'E', 'G') },
+  Em7: { name: 'Em7', frets: [0, 2, 0, 0, 0, 0], fingers: [0, 2, 0, 0, 0, 0], tones: pcs('E', 'G', 'B', 'D') },
+  Ambarre: {
+    name: 'Am', frets: [5, 7, 7, 5, 5, 5], fingers: [1, 3, 4, 1, 1, 1],
+    barre: { fret: 5, from: 0, to: 5 }, tones: pcs('A', 'C', 'E'),
+  },
+  Abarre: {
+    name: 'A', frets: [5, 7, 7, 6, 5, 5], fingers: [1, 3, 4, 2, 1, 1],
+    barre: { fret: 5, from: 0, to: 5 }, tones: pcs('A', 'C#', 'E'),
+  },
+  Cm: {
+    name: 'Cm', frets: [-1, 3, 5, 5, 4, 3], fingers: [0, 1, 3, 4, 2, 1],
+    barre: { fret: 3, from: 1, to: 5 }, tones: pcs('C', 'D#', 'G'),
+  },
+  Dbarre: {
+    name: 'D', frets: [-1, 5, 7, 7, 7, 5], fingers: [0, 1, 2, 3, 4, 1],
+    barre: { fret: 5, from: 1, to: 5 }, tones: pcs('D', 'F#', 'A'),
+  },
+  CE8: {
+    name: 'C (E shape)', frets: [8, 10, 10, 9, 8, 8], fingers: [1, 3, 4, 2, 1, 1],
+    barre: { fret: 8, from: 0, to: 5 }, tones: pcs('C', 'E', 'G'),
+  },
 };
+
+/** Root pitch class from a chord name such as "F#m", "Bb", "A5", "G (barre)". */
+export function rootOf(name: string) {
+  const m = /^([A-G])([#b]?)/.exec(name);
+  if (!m) return -1;
+  const base = NOTE_NAMES.indexOf(m[1] as NoteName);
+  return (base + (m[2] === '#' ? 1 : m[2] === 'b' ? 11 : 0)) % 12;
+}
 
 /** MIDI notes sounded by a chord shape, low to high. */
 export function chordMidi(shape: ChordShape): number[] {

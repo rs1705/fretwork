@@ -17,6 +17,10 @@ export interface Progress {
   weak: Record<string, number>;
   /** Answers from the style finder, if taken. */
   style?: StyleAnswers;
+  /** Practice results by exercise id (e.g. chord changes per minute), oldest first. */
+  logs: Record<string, { d: string; v: number }[]>;
+  /** Ticked "ready to move on" items by step key. */
+  checks: Record<string, number[]>;
 }
 
 export const PASS_MARK = 0.8;
@@ -24,7 +28,7 @@ export const PASS_MARK = 0.8;
 export const MANUAL_WEIGHT = 0.5;
 
 export const emptyProgress = (): Progress => ({
-  version: 1, onboarded: false, goalMin: 10, sound: true, xp: 0, lessons: {}, tests: {}, days: {}, weak: {},
+  version: 1, onboarded: false, goalMin: 10, sound: true, xp: 0, lessons: {}, tests: {}, days: {}, weak: {}, logs: {}, checks: {},
 });
 
 export const dayKey = (d = new Date()) =>
@@ -142,6 +146,22 @@ export function completeTest(p: Progress, stageId: string, results: StepResult[]
 function addDay(p: Progress, today: string, xp: number, seconds: number): Progress {
   const d = p.days[today] ?? { xp: 0, seconds: 0 };
   return { ...p, days: { ...p.days, [today]: { xp: d.xp + xp, seconds: d.seconds + seconds } } };
+}
+
+// ---------- Practice records ----------
+/** Keep at most this many results per exercise. */
+export const LOG_KEEP = 60;
+export function logResult(p: Progress, id: string, v: number, today = dayKey()): Progress {
+  const list = [...(p.logs[id] ?? []), { d: today, v }].slice(-LOG_KEEP);
+  return { ...p, logs: { ...p.logs, [id]: list } };
+}
+export const bestResult = (p: Progress, id: string) => Math.max(0, ...(p.logs[id] ?? []).map((r) => r.v));
+export function setChecks(p: Progress, key: string, items: number[]): Progress {
+  return { ...p, checks: { ...p.checks, [key]: [...new Set(items)].sort((a, b) => a - b) } };
+}
+/** Time spent in a practice timer counts toward the daily goal, without XP. */
+export function addPracticeTime(p: Progress, seconds: number, today = dayKey()): Progress {
+  return addDay(p, today, 0, seconds);
 }
 
 // ---------- Streaks ----------

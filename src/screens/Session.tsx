@@ -8,7 +8,7 @@ import { getProgress, setProgress, useProgress } from '../state/store';
 import { sfx } from '../audio/engine';
 import { navigate } from '../router';
 import { Player, type PlayStep } from './Player';
-import { Flame, Star, Trophy } from '../components/Icons';
+import { Check, Flame, Trophy } from '../components/Icons';
 
 const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -20,12 +20,20 @@ export function LessonScreen({ id }: { id: string }) {
   const steps: PlayStep[] = ref.lesson.steps.map((step, i) => ({ step, key: `${id}#${i}` }));
   if (summary) {
     const nextId = ref.nextId;
+    const p = getProgress();
+    const ci = ref.lesson.steps.findIndex((s) => s.t === 'checklist');
+    const list = ci >= 0 ? ref.lesson.steps[ci] : undefined;
+    const ticked = ci >= 0 ? (p.checks[`${id}#${ci}`] ?? []).length : 0;
+    const total = list && list.t === 'checklist' ? list.items.length : 0;
+    const note = total && ticked < total
+      ? `You ticked ${ticked} of ${total} move-on goals. Keep practising the rest with the timers in the lesson notes — you can carry on meanwhile.`
+      : summary.acc < 1 ? 'Questions you missed are added to your Practice review.' : 'Every goal ticked. Nice work.';
     return (
       <Summary title="Lesson complete" big={ref.lesson.title} paint={ref.paint}
-        tiles={[[`+${summary.xp}`, 'XP'], [`${Math.round(summary.acc * 100)}%`, 'Accuracy'], [fmtTime(summary.seconds), 'Time']]}
-        note={summary.acc < 1 ? 'Missed questions go into your Practice review.' : undefined}
+        tiles={[[`+${summary.xp}`, 'XP'], [total ? `${ticked}/${total}` : `${Math.round(summary.acc * 100)}%`, total ? 'Goals ticked' : 'Accuracy'], [fmtTime(summary.seconds), 'Time']]}
+        note={note}
         primary={nextId ? ['Next lesson', () => navigate(`/lesson/${nextId}`)] : ['Continue', () => navigate(ref.home)]}
-        secondary={nextId ? [ref.homeLabel, () => navigate(ref.home)] : undefined} />
+        secondary={['Lesson notes', () => navigate(`/notes/${id}`)]} tertiary={[ref.homeLabel, () => navigate(ref.home)]} />
     );
   }
   return (
@@ -63,7 +71,7 @@ export function TestScreen({ stageId }: { stageId: string }) {
         tiles={[[`${PASS_MARK * 100}%`, 'Needed'], [`${Math.round(out.score * 100)}%`, 'You scored'], ['+5', 'XP']]}
         note={weakUnits.length ? `Go back over: ${weakUnits.map((u) => u!.title).join(', ')}. Then try again — there’s no limit on attempts.` : 'Try again whenever you’re ready. There’s no limit on attempts.'}
         primary={['Try again', () => setOut(null)]}
-        secondary={['Back to the path', () => navigate('/')]} />
+        secondary={['Back to the course', () => navigate('/')]} />
     );
   }
   return (
@@ -100,7 +108,7 @@ export function PracticeScreen() {
     return (
       <Summary title="Nothing to review yet" big="Finish a lesson first" paint="blue"
         note="Practice mixes in questions you missed and material from your recent lessons."
-        primary={['Go to the path', () => navigate('/')]} />
+        primary={['Go to the course', () => navigate('/')]} />
     );
   }
   if (summary) {
@@ -121,31 +129,32 @@ export function PracticeScreen() {
 }
 
 // ---------- Shared summary ----------
-function Summary({ title, big, tiles, note, primary, secondary, paint, icon = 'star' }: {
+function Summary({ title, big, tiles, note, primary, secondary, tertiary, paint, icon = 'star' }: {
   title: string; big: string; tiles?: [string, string][]; note?: string; paint: string; icon?: 'star' | 'trophy';
-  primary: [string, () => void]; secondary?: [string, () => void];
+  primary: [string, () => void]; secondary?: [string, () => void]; tertiary?: [string, () => void];
 }) {
   const p = useProgress();
   const s = streak(p);
-  const Icon = icon === 'trophy' ? Trophy : Star;
+  const Icon = icon === 'trophy' ? Trophy : Check;
   return (
     <div class={`results paint-${paint}`}>
-      <div class="burst"><Icon width={64} height={64} /></div>
+      <div class="result-icon"><Icon /></div>
       <div>
-        <p class="muted" style={{ fontWeight: 700, margin: '0 0 6px' }}>{title}</p>
+        <p class="eyebrow">{title}</p>
         <div class="big">{big}</div>
       </div>
       {tiles && <div class="tiles">{tiles.map(([b, l]) => <div key={l}><b>{b}</b><small>{l}</small></div>)}</div>}
-      {note && <p class="muted" style={{ maxWidth: '44ch' }}>{note}</p>}
-      {s > 0 && <p class="stat streak"><Flame /> {s} day streak</p>}
-      <div style={{ display: 'grid', gap: '12px', width: '100%' }}>
+      {note && <p class="muted" style={{ maxWidth: '46ch', margin: 0 }}>{note}</p>}
+      {s > 0 && <p class="stat streak" style={{ margin: 0 }}><Flame /> {s} day streak</p>}
+      <div class="actions">
         <button class="btn wide" type="button" onClick={primary[1]} autofocus>{primary[0]}</button>
         {secondary && <button class="btn ghost wide" type="button" onClick={secondary[1]}>{secondary[0]}</button>}
+        {tertiary && <button class="link" type="button" onClick={tertiary[1]}>{tertiary[0]}</button>}
       </div>
     </div>
   );
 }
 
 function NotFound() {
-  return <Summary title="Not found" big="That lesson doesn’t exist" paint="blue" primary={['Go to the path', () => navigate('/')]} />;
+  return <Summary title="Not found" big="That lesson doesn’t exist" paint="blue" primary={['Go to the course', () => navigate('/')]} />;
 }

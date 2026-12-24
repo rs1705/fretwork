@@ -27,7 +27,7 @@ export function findAnyLesson(id: string): AnyLesson | undefined {
     const next = ALL_LESSONS[main.index + 1];
     return {
       lesson: main.lesson, paint: main.stage.paint,
-      nextId: next && next.stage === main.stage ? next.lesson.id : undefined, home: '/', homeLabel: 'Back to the path',
+      nextId: next && next.stage === main.stage ? next.lesson.id : undefined, home: '/', homeLabel: 'Back to the course',
     };
   }
   const g = findGenreLesson(id);

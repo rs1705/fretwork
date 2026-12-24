@@ -10,17 +10,18 @@ import { Amp, Bars, Flame, Fork, Logo, Loop, Pick, Trail, Wave } from './compone
 import { GenresHub, GenreTrack, StyleFinder } from './screens/Genres';
 import { GearGuide } from './screens/Gear';
 import { currentLesson } from './state/progress';
+import { Notes } from './screens/Notes';
 
 const NAV = [
-  { path: '', label: 'Learn', Icon: Trail, mobile: true },
-  { path: 'genres', label: 'Genres', Icon: Wave, mobile: true },
+  { path: '', label: 'Course', Icon: Trail, mobile: true },
   { path: 'practice-hub', label: 'Practice', Icon: Loop, mobile: true },
+  { path: 'genres', label: 'Genres', Icon: Wave, mobile: true },
   { path: 'gear', label: 'Gear', Icon: Amp, mobile: true },
   { path: 'tools', label: 'Tuner', Icon: Fork, mobile: false },
   { path: 'progress', label: 'Progress', Icon: Bars, mobile: true },
 ];
 /** Which nav item a route belongs to. */
-const SECTION: Record<string, string> = { genre: 'genres', style: 'genres' };
+const SECTION: Record<string, string> = { genre: 'genres', style: 'genres', notes: '' };
 
 function App() {
   const route = useRoute();
@@ -39,6 +40,7 @@ function App() {
     : page === 'genres' ? <GenresHub />
     : page === 'genre' ? <GenreTrack key={arg} id={arg} />
     : page === 'gear' ? <GearGuide />
+    : page === 'notes' ? <Notes key={arg} id={arg} />
     : <Learn />;
   const s = streak(p);
   const cur = currentLesson(p);
@@ -69,10 +71,10 @@ function App() {
         <StreakPanel p={p} />
         <GoalPanel p={p} />
         {cur && (
-          <div class={`panel filled paint-${cur.stage.paint}`} style={{ display: 'grid', gap: '10px' }}>
+          <div class={`panel tint paint-${cur.stage.paint}`} style={{ display: 'grid', gap: '10px' }}>
             <h3>Up next</h3>
             <p style={{ margin: 0 }}><strong>{cur.lesson.title}</strong><br /><span class="muted">{cur.lesson.summary}</span></p>
-            <a class="btn" href={`#/lesson/${cur.lesson.id}`} style={{ textDecoration: 'none' }}>Continue</a>
+            <a class="btn" href={`#/lesson/${cur.lesson.id}`}>Continue</a>
           </div>
         )}
       </aside>

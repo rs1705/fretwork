@@ -34,31 +34,8 @@ const shuffle = <T,>(a: T[], seed: number) => {
 };
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 
-/** Inline **bold** and paragraphs. */
-export function Rich({ text }: { text: string }) {
-  return (
-    <div class="body">
-      {text.split('\n\n').map((para, i) => (
-        <p key={i}>{para.split(/(\*\*[^*]+\*\*)/).map((part, j) => (part.startsWith('**') ? <strong key={j}>{part.slice(2, -2)}</strong> : part))}</p>
-      ))}
-    </div>
-  );
-}
-
 function Tip({ text }: { text?: string }) {
   return text ? <p class="tip"><Bulb />{text}</p> : null;
-}
-
-// ---------- Explain ----------
-export function Explain({ step }: ExProps<'explain'>) {
-  return (
-    <div class="explain">
-      <h2>{step.title}</h2>
-      <Rich text={step.body} />
-      {step.visual && <div class="visual"><Visual v={step.visual} /></div>}
-      {step.sound && <div style={{ marginTop: '14px' }}><ListenButton sound={step.sound} label="Hear it" /></div>}
-    </div>
-  );
 }
 
 // ---------- Multiple choice ----------

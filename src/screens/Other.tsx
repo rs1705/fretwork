@@ -1,43 +1,102 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { STAGES, ALL_LESSONS } from '../content';
+import { STAGES, ALL_LESSONS, EVERY_LESSON } from '../content';
+import type { PracticeItem } from '../content/types';
+import { PracticeCard } from '../components/Teach';
+import { Guitar } from '../components/guitar/Guitars';
 import { GENRES } from '../content/genres';
 import { Metronome, audio } from '../audio/engine';
 import { Tuner } from '../components/Tuner';
-import { Flame, Logo, Loop, Mic, Play } from '../components/Icons';
-import { dayKey, streak, todayMinutes, stageUnlocked, type Progress } from '../state/progress';
+import { Check, Flame, Loop, Mic, Play } from '../components/Icons';
+import { bestResult, currentLesson, dayKey, streak, todayMinutes, stageUnlocked, type Progress } from '../state/progress';
 import { setProgress, useProgress, resetProgress } from '../state/store';
 import { enableMic, useMic } from '../audio/micstore';
 import { navigate } from '../router';
 import { buildPractice } from './Session';
 
 // ---------- Practice hub ----------
+interface RoutineItem { label: string; item: PracticeItem }
+
+/** Today's routine: warm-up, the weakest chord changes, and recent techniques — all from lessons already done. */
+export function buildRoutine(p: Progress): RoutineItem[] {
+  const done = ALL_LESSONS.filter((r) => p.lessons[r.lesson.id]);
+  const items = done.flatMap((r) => r.lesson.steps.filter((s) => s.t === 'practice') as PracticeItem[]);
+  if (!items.length) return [];
+  const last = <T,>(xs: T[]) => xs[xs.length - 1];
+  const byId = (id: string) => last(items.filter((x) => x.log?.id === id));
+  const warm = byId('alt-spider-bpm') ?? byId('spider-bpm');
+  const ratio = (x: PracticeItem) => bestResult(p, x.log!.id) / (x.log!.target ?? 30);
+  const seen = new Set<string>();
+  const omc = items.filter((x) => x.log?.id.startsWith('omc-') && !seen.has(x.log.id) && seen.add(x.log.id))
+    .sort((a, b) => ratio(a) - ratio(b)).slice(0, 2);
+  const titles = new Set<string>();
+  const recent = items.filter((x) => x !== warm && !x.log?.id.startsWith('omc-') && x.log?.id !== 'spider-bpm' && x.seconds >= 90)
+    .reverse().filter((x) => !titles.has(x.title) && titles.add(x.title)).slice(0, 2).reverse();
+  const out: RoutineItem[] = [];
+  if (warm) out.push({ label: 'Warm-up', item: warm });
+  omc.forEach((item) => out.push({ label: 'Chord changes', item }));
+  recent.forEach((item) => out.push({ label: 'Technique', item }));
+  return out;
+}
+
+function RoutineRow({ n, r }: { n: number; r: RoutineItem }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+        <div>
+          <div class="step-label">{n}. {r.label}, {Math.round(r.item.seconds / 60) || 1} min</div>
+          <strong style={{ fontFamily: 'var(--ui)' }}>{r.item.title}</strong>
+        </div>
+        <button class={`btn small ${open ? 'ghost' : ''}`} type="button" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close' : 'Open'}</button>
+      </div>
+      {open && <div style={{ marginTop: '12px' }}><PracticeCard item={r.item} heading="h3" /></div>}
+    </li>
+  );
+}
+
 export function PracticeHub() {
   const p = useProgress();
+  const routine = buildRoutine(p);
   const weakCount = Object.keys(p.weak).length;
+  const cur = currentLesson(p);
   const hasLessons = Object.keys(p.lessons).length > 0;
+  const mins = todayMinutes(p);
   return (
-    <div style={{ display: 'grid', gap: '18px', paddingTop: '22px' }}>
-      <h1>Practice</h1>
-      <div class="panel paint-green" style={{ display: 'grid', gap: '12px' }}>
-        <h3>Review session</h3>
-        <p class="muted" style={{ margin: 0 }}>
-          {!hasLessons ? 'Finish your first lesson and review sessions will appear here.'
-            : weakCount ? `${weakCount} ${weakCount === 1 ? 'question you missed is' : 'questions you missed are'} waiting, mixed with your recent lessons.`
-            : 'No misses to fix. You’ll get a mix from your recent lessons.'}
-        </p>
-        <button class="btn" type="button" disabled={!hasLessons || !buildPractice().length} onClick={() => navigate('/practice')}>
-          <Loop width={22} /> Start review (+10 XP)
-        </button>
-      </div>
-      <div class="panel" style={{ display: 'grid', gap: '12px' }}>
-        <h3>Daily routine</h3>
-        <ol style={{ margin: 0, paddingLeft: '22px', lineHeight: 1.8 }}>
-          <li>Tune up (1 min)</li>
-          <li>Chord changes with the metronome at 60 bpm (3 min)</li>
-          <li>Your current lesson (5 min)</li>
-          <li>Play something you enjoy (as long as you like)</li>
+    <div class="stack paint-green">
+      <header class="page-head">
+        <h1>Today’s practice</h1>
+        <p>{hasLessons ? `A routine built from the lessons you have done. ${mins} of ${p.goalMin} minutes practised today.` : 'Finish your first lesson and a daily routine will appear here.'}</p>
+      </header>
+      {!hasLessons && cur && <a class="btn" href={`#/lesson/${cur.lesson.id}`}>Start lesson 1.1</a>}
+      {hasLessons && (
+        <ol class="routine">
+          <li>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+              <div><div class="step-label">Start: tune up, 1 min</div><strong style={{ fontFamily: 'var(--ui)' }}>Tune all six strings</strong></div>
+              <a class="btn small ghost" href="#/tools">Tuner</a>
+            </div>
+          </li>
+          {routine.map((r, i) => <RoutineRow key={r.item.title + i} n={i + 1} r={r} />)}
+          {cur && (
+            <li>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                <div><div class="step-label">Then: your next lesson</div><strong style={{ fontFamily: 'var(--ui)' }}>{cur.lesson.title}</strong></div>
+                <a class="btn small" href={`#/lesson/${cur.lesson.id}`}>Start</a>
+              </div>
+            </li>
+          )}
         </ol>
-        <button class="btn ghost" type="button" onClick={() => navigate('/tools')}>Open tuner and metronome</button>
+      )}
+      <div class="panel" style={{ display: 'grid', gap: '10px' }}>
+        <h3>Review questions</h3>
+        <p class="muted" style={{ margin: 0 }}>
+          {!hasLessons ? 'Questions from your lessons will be mixed in here.'
+            : weakCount ? `${weakCount} ${weakCount === 1 ? 'question you missed is' : 'questions you missed are'} waiting, mixed with your recent lessons.`
+            : 'A quick mix of questions from your recent lessons.'}
+        </p>
+        <button class="btn ghost" type="button" disabled={!hasLessons || !buildPractice().length} onClick={() => navigate('/practice')}>
+          <Loop width={20} /> Start review
+        </button>
       </div>
     </div>
   );
@@ -46,8 +105,8 @@ export function PracticeHub() {
 // ---------- Tools ----------
 export function Tools() {
   return (
-    <div style={{ display: 'grid', gap: '22px', paddingTop: '22px' }}>
-      <h1>Tuner and metronome</h1>
+    <div class="stack">
+      <header class="page-head"><h1>Tuner and metronome</h1><p>Pluck a string to tune it, or tap a string name to lock the tuner to it.</p></header>
       <Tuner />
       <MetronomePanel />
     </div>
@@ -107,8 +166,8 @@ export function ProgressScreen() {
   });
   const totalMin = Math.round(Object.values(p.days).reduce((a, d) => a + d.seconds, 0) / 60);
   return (
-    <div style={{ display: 'grid', gap: '18px', paddingTop: '22px' }}>
-      <h1>Your progress</h1>
+    <div class="stack">
+      <header class="page-head"><h1>Your progress</h1></header>
       <div class="results" style={{ padding: 0, maxWidth: "none" }}>
         <div class="tiles">
           <div><b style={{ color: 'var(--amber-dk)' }}>{streak(p)}</b><small>Day streak</small></div>
@@ -122,6 +181,7 @@ export function ProgressScreen() {
           {cells.map((c) => <i key={c.key} class={c.lvl} title={`${c.key}: ${c.xp} XP`} />)}
         </div>
       </div>
+      <Records p={p} />
       <div class="panel stagelist">
         <h3>Stages and genres</h3>
         {STAGES.map((s) => {
@@ -154,6 +214,32 @@ export function ProgressScreen() {
   );
 }
 
+/** Best and latest results for every practice drill the learner has logged. */
+function Records({ p }: { p: Progress }) {
+  const labels = new Map<string, { label: string; unit: string; target?: number }>();
+  for (const l of EVERY_LESSON) for (const s of l.steps) if (s.t === 'practice' && s.log && !labels.has(s.log.id)) labels.set(s.log.id, s.log);
+  const ids = Object.keys(p.logs).filter((id) => p.logs[id]?.length);
+  return (
+    <div class="panel">
+      <h3 style={{ marginBottom: '6px' }}>Practice records</h3>
+      {!ids.length ? <p class="muted" style={{ margin: 0 }}>Save a result after a timed practice — chord changes, tempos — and your records appear here.</p> : (
+        <ul class="records">
+          {ids.map((id) => {
+            const meta = labels.get(id);
+            const list = p.logs[id];
+            return (
+              <li key={id}>
+                <span>{meta?.label ?? id}<br /><small class="muted">{list.length} {list.length === 1 ? 'entry' : 'entries'}, latest {list[list.length - 1].v}{meta?.target ? `, target ${meta.target}` : ''}</small></span>
+                <span><b>{bestResult(p, id)}</b> <small class="muted">{meta?.unit ?? ''}</small></span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Settings({ p }: { p: Progress }) {
   const [sure, setSure] = useState(false);
   return (
@@ -166,7 +252,7 @@ function Settings({ p }: { p: Progress }) {
       </label>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <span>Daily goal</span>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {[5, 10, 15, 20].map((m) => (
             <button key={m} type="button" class={`btn small ${p.goalMin === m ? '' : 'ghost'}`} aria-pressed={p.goalMin === m}
               onClick={() => setProgress({ ...p, goalMin: m })}>{m} min</button>
@@ -245,14 +331,14 @@ export function Onboarding() {
       <div class="body">
         {step === 0 && (
           <>
-            <Logo width={84} height={90} />
-            <h1 style={{ fontSize: 'clamp(36px, 8vw, 54px)', fontStretch: '135%' }}>Learn electric guitar, five minutes at a time.</h1>
-            <p class="muted" style={{ fontSize: '19px' }}>Short lessons that listen to you play. Pass each stage’s checkpoint to move from Basics to Intermediate to Advanced.</p>
-            <div class="hero-strings" aria-hidden="true">
-              {[5, 4.2, 3.4, 2.6, 2, 1.5].map((h, i) => (
-                <i key={i} style={{ '--h': `${h}px`, '--i': i, '--c': ['var(--blue)', 'var(--green)', 'var(--amber)', 'var(--pink)', 'var(--red)', 'var(--blue)'][i] } as any} />
-              ))}
-            </div>
+            <div class="hero-guitar" aria-hidden="true"><Guitar model="s" id="hero" /></div>
+            <h1>Learn electric guitar, step by step.</h1>
+            <p class="muted" style={{ fontSize: '18px', margin: 0 }}>A complete course for total beginners: from holding the pick to barre chords and solos, one skill at a time.</p>
+            <ul class="promise">
+              <li><Check /> Clear, numbered instructions with realistic, labelled diagrams</li>
+              <li><Check /> Timed practice that tracks your chord changes and tempos</li>
+              <li><Check /> Checks your notes, chords and rhythm through the microphone</li>
+            </ul>
           </>
         )}
         {step === 1 && (
@@ -306,7 +392,7 @@ export function Onboarding() {
           {step === 3 ? <button class="btn ghost" type="button" onClick={() => finish(exp === 'some' ? '/test/basics' : '/')}>Skip for now</button> : <span />}
           <button class="btn" type="button" disabled={step === 1 && !exp}
             onClick={() => (step < 3 ? setStep(step + 1) : finish(exp === 'some' ? '/test/basics' : '/lesson/b-parts'))}>
-            {step === 0 ? 'Get started' : step < 3 ? 'Continue' : exp === 'some' ? 'Take the Basics checkpoint' : 'Start lesson one'}
+            {step === 0 ? 'Get started' : step < 3 ? 'Continue' : exp === 'some' ? 'Take the Basics checkpoint' : 'Start lesson 1.1'}
           </button>
         </div>
       </footer>

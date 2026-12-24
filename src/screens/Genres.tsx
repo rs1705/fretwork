@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { GENRES, findGenre, type Genre } from '../content/genres';
 import {
   AMP_PRESETS, ARCHETYPES, GENRE_LABELS, recommendStyle, type GenreTag, type Place, type Sound, type StyleAnswers,
@@ -6,10 +6,12 @@ import {
 import { useProgress, setProgress } from '../state/store';
 import type { Progress, NodeStatus } from '../state/progress';
 import { navigate } from '../router';
-import { Cable, GAP, LessonNode, SWAY } from './Learn';
 import { AmpFace } from '../components/Amp';
-import { BodyShape } from '../components/Bodies';
-import { Close } from '../components/Icons';
+import { Guitar, type ModelId } from '../components/guitar/Guitars';
+import { Check, Close, Lock, Play } from '../components/Icons';
+
+/** Style-finder archetypes drawn with the matching realistic guitar. */
+export const MODEL_FOR: Record<string, ModelId> = { s: 's', lp: 'single', superstrat: 'super', semi: 'semi', acoustic: 'acoustic' };
 
 const genreStatus = (p: Progress, g: Genre, i: number): NodeStatus => {
   if (p.lessons[g.lessons[i].id]) return 'done';
@@ -22,17 +24,19 @@ export function GenresHub() {
   const p = useProgress();
   const result = p.style ? recommendStyle(p.style) : null;
   return (
-    <div style={{ display: 'grid', gap: '20px', paddingTop: '22px' }}>
-      <h1>Genres</h1>
-      <p class="muted" style={{ margin: '-8px 0 0' }}>Short courses in the styles you love. Each one starts gently, so you can begin any time.</p>
+    <div class="stack">
+      <header class="page-head">
+        <h1>Genre courses</h1>
+        <p>Short courses in the styles you love, alongside the main course. Each starts gently and builds up.</p>
+      </header>
 
       <a class="finder-card" href="#/style">
         <div>
-          <h2>{result ? 'Your guitar style' : 'Find your guitar style'}</h2>
-          <p>{result ? `Best match: ${ARCHETYPES[result.guitar].name}. Tap to see your amp, pedals and settings.` : 'Tell us what you love to listen to. Get the guitar, amp, pedals and settings that suit it — in under a minute.'}</p>
-          <span class="btn amber">{result ? 'See my match' : 'Take the quiz'}</span>
+          <h3>{result ? 'Your guitar style' : 'Which guitar suits your music?'}</h3>
+          <p>{result ? `Best match: ${ARCHETYPES[result.guitar].name}. See the amp, pedals and settings for it.` : 'Answer three questions about what you listen to and get a guitar type, amp, pedals and starting settings.'}</p>
+          <span class="btn amber small" style={{ marginTop: '12px' }}>{result ? 'See my match' : 'Take the quiz'}</span>
         </div>
-        <div class="finder-art paint-pink" aria-hidden="true"><BodyShape kind={result?.guitar ?? 's'} size={104} /></div>
+        <div class="finder-art" aria-hidden="true"><Guitar model={MODEL_FOR[result?.guitar ?? 's']} id="finder-art" /></div>
       </a>
 
       {GENRES.map((g) => {
@@ -55,56 +59,41 @@ export function GenresHub() {
   );
 }
 
-// ---------- One genre's path ----------
+// ---------- One genre's course ----------
 export function GenreTrack({ id }: { id: string }) {
   const g = findGenre(id);
   const p = useProgress();
-  const [sel, setSel] = useState<number | null>(null);
-  useEffect(() => {
-    const close = (e: MouseEvent) => { if (!(e.target as Element).closest('.node, .popover')) setSel(null); };
-    document.addEventListener('click', close);
-    return () => document.removeEventListener('click', close);
-  }, []);
   if (!g) { navigate('/genres'); return null; }
-  const pts = g.lessons.map((_, i) => [SWAY[(i * 2) % SWAY.length], i * GAP + GAP / 2] as const);
-  const lit = g.lessons.filter((l) => p.lessons[l.id]).length;
+  const done = g.lessons.filter((l) => p.lessons[l.id]).length;
   return (
-    <section class={`paint-${g.paint}`} style={{ paddingTop: '8px' }}>
-      <a class="link" href="#/genres" style={{ display: 'inline-block', margin: '10px 0 0' }}>All genres</a>
-      <div class="stage-banner" style={{ position: 'static' }}>
-        <div>
-          <div class="lvl">Genre course</div>
-          <h2>{g.title}</h2>
-        </div>
+    <section class={`stage paint-${g.paint}`}>
+      <a class="link" href="#/genres">All genre courses</a>
+      <div class="stage-head" style={{ marginTop: '10px' }}>
+        <div class="lvl">Genre course</div>
+        <h2>{g.title}</h2>
+        <span class="count">{done} / {g.lessons.length}</span>
+        <p>{g.tagline} {g.heroes}</p>
       </div>
-      <p class="muted" style={{ margin: '0 4px 40px', fontSize: '15px' }}>{g.tagline} {g.heroes}</p>
-      <div class="trail" style={{ height: `${g.lessons.length * GAP + 40}px` }}>
-        <Cable pts={pts} litUntil={lit} />
-        {g.lessons.map((l, i) => {
-          const st = genreStatus(p, g, i);
-          return (
-            <LessonNode key={l.id} x={pts[i][0]} y={pts[i][1]} status={st} label={l.title} selected={sel === i}
-              onClick={() => setSel(sel === i ? null : i)}>
-              {sel === i && (
-                <div class={`popover ${st === 'locked' ? 'locked' : ''}`} role="dialog" aria-label={l.title}>
-                  <span class="level-chip">{l.level}</span>
-                  <h3>{l.title}</h3>
-                  <p>{st === 'locked' ? 'Finish the lesson before this one to unlock it.' : l.summary}</p>
-                  {st !== 'locked' && (
-                    <button class="btn wide" type="button" onClick={() => navigate(`/lesson/${l.id}`)}>
-                      {st === 'done' ? 'Practise again' : 'Start lesson'}
-                    </button>
-                  )}
-                </div>
-              )}
-            </LessonNode>
-          );
-        })}
-        {g.lessons.map((l, i) => (
-          <span key={`lv${l.id}`} class="node-level" style={{ left: `calc(50% + ${pts[i][0] + (pts[i][0] >= 0 ? -70 : 70)}px)`, top: `${pts[i][1]}px` }}>
-            {l.level}
-          </span>
-        ))}
+      <div class="module">
+        <ol class="lessons">
+          {g.lessons.map((l, i) => {
+            const st = genreStatus(p, g, i);
+            const inner = (
+              <>
+                <span class="num" aria-hidden="true">{st === 'done' ? <Check /> : st === 'locked' ? <Lock /> : i + 1}</span>
+                <span class="t"><strong>{l.title}</strong><span>{l.summary} <em class="mins">{l.level}</em></span></span>
+                <span class="go">{st === 'current' ? <><Play /> Start</> : st === 'done' ? 'Notes' : ''}</span>
+              </>
+            );
+            return (
+              <li key={l.id}>
+                {st === 'locked'
+                  ? <div class="lesson-row locked">{inner}</div>
+                  : <a class={`lesson-row ${st}`} href={st === 'done' ? `#/notes/${l.id}` : `#/lesson/${l.id}`}>{inner}</a>}
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </section>
   );
@@ -211,7 +200,7 @@ function StyleResultView({ answers, onRetake }: { answers: StyleAnswers; onRetak
       </header>
       <div class="style-body">
         <section class="match paint-pink">
-          <div class="burst" style={{ margin: '48px 0 56px' }}><BodyShape kind={r.guitar} size={84} /></div>
+          <div class="model-wrap"><Guitar model={MODEL_FOR[r.guitar]} id="match" title={g.name} /></div>
           <p class="muted" style={{ fontWeight: 700, margin: 0 }}>Best match for {answers.genres.map((x) => GENRE_LABELS[x]).join(', ')}</p>
           <h1 style={{ textAlign: 'center' }}>{g.name}</h1>
           <p style={{ textAlign: 'center', maxWidth: '52ch' }}>{g.why}</p>
@@ -221,9 +210,12 @@ function StyleResultView({ answers, onRetake }: { answers: StyleAnswers; onRetak
           </div>
         </section>
 
-        <section class="panel">
-          <h3>Also worth a look: {second.name}</h3>
-          <p class="muted" style={{ margin: 0 }}>{second.why}</p>
+        <section class="panel" style={{ display: 'grid', gridTemplateColumns: '72px 1fr', gap: '14px', alignItems: 'center' }}>
+          <div class="model-wrap"><Guitar model={MODEL_FOR[r.runnerUp]} id="second" title={second.name} /></div>
+          <div>
+            <h3>Also worth a look: {second.name}</h3>
+            <p class="muted" style={{ margin: 0 }}>{second.why}</p>
+          </div>
         </section>
 
         <section class="panel">
@@ -252,13 +244,13 @@ function StyleResultView({ answers, onRetake }: { answers: StyleAnswers; onRetak
             <h3>Courses for you</h3>
             {r.tracks.map((t) => {
               const gen = findGenre(t)!;
-              return <a key={t} class={`btn paint-${gen.paint}`} href={`#/genre/${t}`} style={{ textDecoration: 'none' }}>{gen.title} course</a>;
+              return <a key={t} class={`btn paint-${gen.paint}`} href={`#/genre/${t}`}>{gen.title} course</a>;
             })}
           </section>
         )}
 
         <div style={{ display: 'grid', gap: '12px' }}>
-          <a class="btn ghost" href="#/gear" style={{ textDecoration: 'none' }}>Open the gear guide</a>
+          <a class="btn ghost" href="#/gear">Open the gear guide</a>
           <button class="link" type="button" onClick={onRetake}>Retake the quiz</button>
         </div>
       </div>

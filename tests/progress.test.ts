@@ -87,3 +87,29 @@ describe('practice', () => {
     expect(p.days['2026-12-12'].seconds).toBe(30);
   });
 });
+
+describe('practice records and move-on checklists', () => {
+  it('logs results per exercise and reports the best', async () => {
+    const { emptyProgress, logResult, bestResult, LOG_KEEP } = await import('../src/state/progress');
+    let p = emptyProgress();
+    p = logResult(p, 'omc-a-d', 18, '2026-01-01');
+    p = logResult(p, 'omc-a-d', 25, '2026-01-02');
+    p = logResult(p, 'omc-a-d', 22, '2026-01-03');
+    expect(p.logs['omc-a-d'].map((r) => r.v)).toEqual([18, 25, 22]);
+    expect(bestResult(p, 'omc-a-d')).toBe(25);
+    expect(bestResult(p, 'nothing')).toBe(0);
+    for (let i = 0; i < LOG_KEEP + 5; i++) p = logResult(p, 'x', i);
+    expect(p.logs.x.length).toBe(LOG_KEEP);
+  });
+  it('stores ticked checklist items without duplicates', async () => {
+    const { emptyProgress, setChecks } = await import('../src/state/progress');
+    const p = setChecks(emptyProgress(), 'b-em#7', [2, 0, 2]);
+    expect(p.checks['b-em#7']).toEqual([0, 2]);
+  });
+  it('counts practice-timer time toward the day without awarding XP', async () => {
+    const { emptyProgress, addPracticeTime } = await import('../src/state/progress');
+    const p = addPracticeTime(emptyProgress(), 90, '2026-01-01');
+    expect(p.days['2026-01-01']).toEqual({ xp: 0, seconds: 90 });
+    expect(p.xp).toBe(0);
+  });
+});

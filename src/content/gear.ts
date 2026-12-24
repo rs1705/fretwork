@@ -139,6 +139,12 @@ export interface AmpPreset {
 
 export const AMP_PRESETS: AmpPreset[] = [
   {
+    id: 'starter', name: 'Clean starting point', forWhat: 'Learning and everyday practice',
+    knobs: { gain: 2, bass: 5, mid: 5, treble: 5, reverb: 2, volume: 3 },
+    pickup: 'Neck', fx: ['None needed'],
+    note: 'Low gain so you hear exactly what your hands do. Raise the master slowly to a comfortable level.',
+  },
+  {
     id: 'film-clean', name: 'Film-song clean', forWhat: 'Bollywood strumming and sweet melodies',
     knobs: { gain: 2, bass: 5, mid: 5, treble: 6, reverb: 4, volume: 5 },
     pickup: 'Neck, or neck + middle', fx: ['Light chorus', 'Hall reverb'],

@@ -4,8 +4,9 @@ import { GRADED_STEPS, MIC_STEPS } from '../content/types';
 import { sfx } from '../audio/engine';
 import type { StepResult } from '../state/progress';
 import {
-  Choice, Explain, FretTap, Order, PlayChord, PlayNote, PlaySeq, Rhythm, Tune, type Outcome,
+  Choice, FretTap, Order, PlayChord, PlayNote, PlaySeq, Rhythm, Tune, type Outcome,
 } from '../components/Exercises';
+import { ChecklistView, ExplainView, MistakesView, PracticeCard } from '../components/Teach';
 import { Check, Close, Cross } from '../components/Icons';
 
 export interface PlayStep { step: Step; key: string }
@@ -22,9 +23,15 @@ interface Props {
 
 const PRAISE = ['Nice.', 'That’s it.', 'Locked in.', 'Clean.', 'Spot on.', 'Sounding good.'];
 const EX: Record<Step['t'], (p: any) => any> = {
-  explain: Explain, choice: Choice, fret: FretTap, order: Order,
+  explain: ({ step }: any) => <ExplainView step={step} />,
+  mistakes: ({ step }: any) => <MistakesView step={step} />,
+  practice: ({ step }: any) => <PracticeCard item={step} />,
+  checklist: ({ step, stepKey }: any) => <ChecklistView step={step} stepKey={stepKey} />,
+  choice: Choice, fret: FretTap, order: Order,
   'play-note': PlayNote, 'play-chord': PlayChord, 'play-seq': PlaySeq, rhythm: Rhythm, tune: Tune,
 };
+/** Steps that just teach: Continue is always available. */
+const READING: Step['t'][] = ['explain', 'mistakes', 'practice', 'checklist'];
 
 export function Player({ mode, steps, paint, onExit, onFinish }: Props) {
   const [queue, setQueue] = useState<PlayStep[]>(steps);
@@ -69,7 +76,7 @@ export function Player({ mode, steps, paint, onExit, onFinish }: Props) {
   };
 
   const primary = () => {
-    if (cur.step.t === 'explain' || cur.step.t === 'tune') { next(); return; }
+    if (READING.includes(cur.step.t) || cur.step.t === 'tune') { next(); return; }
     if (outcome) { next(); return; }
     if (check) resolve(check());
   };
@@ -90,13 +97,13 @@ export function Player({ mode, steps, paint, onExit, onFinish }: Props) {
 
   const Ex = EX[cur.step.t];
   const done = !!outcome;
-  const pct = ((pos + (outcome || cur.step.t === 'explain' ? 1 : 0)) / queue.length) * 100;
+  const pct = ((pos + (outcome || READING.includes(cur.step.t) ? 1 : 0)) / queue.length) * 100;
   const footClass = outcome ? (outcome.correct ? 'right' : 'wrong') : '';
   const why = 'why' in cur.step ? cur.step.why : undefined;
 
   let primaryLabel = 'Check';
   let primaryDisabled = !check;
-  if (cur.step.t === 'explain') { primaryLabel = 'Continue'; primaryDisabled = false; }
+  if (READING.includes(cur.step.t)) { primaryLabel = cur.step.t === 'practice' ? 'Next' : 'Continue'; primaryDisabled = false; }
   else if (cur.step.t === 'tune') { primaryLabel = 'I’m in tune'; primaryDisabled = false; }
   else if (outcome) { primaryLabel = 'Continue'; primaryDisabled = false; }
   else if (autoResolves) { primaryLabel = isMic ? 'Listening…' : 'Waiting…'; primaryDisabled = true; }
@@ -106,11 +113,11 @@ export function Player({ mode, steps, paint, onExit, onFinish }: Props) {
       <header class="player-head">
         <button class="iconbtn" type="button" aria-label="Quit" onClick={() => setConfirmExit(true)}><Close /></button>
         <div class="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{ width: `${pct}%` }} /></div>
-        {mode === 'test' && <span class="stat" style={{ color: 'var(--ink-2)', fontSize: '15px' }}>Checkpoint</span>}
+        <span class="step-count">{Math.min(pos + 1, queue.length)} / {queue.length}</span>
       </header>
 
       <main class="player-body" key={`${pos}`}>
-        <Ex step={cur.step} done={done} outcome={outcome ?? undefined} setCheck={setCheck} resolve={resolve} />
+        <Ex step={cur.step} stepKey={cur.key} done={done} outcome={outcome ?? undefined} setCheck={setCheck} resolve={resolve} />
       </main>
 
       <footer class={`foot ${footClass}`}>

@@ -24,6 +24,7 @@ export const Mic = (p: P) => (<svg {...base(p)}><rect x="9" y="2.5" width="6" he
 export const Bulb = (p: P) => (<svg {...base(p)}><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>);
 export const Lock = (p: P) => (<svg {...base(p)}><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>);
 export const Star = (p: P) => (<svg {...base(p)} stroke="none" fill="currentColor"><path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>);
+export const Pause = (p: P) => (<svg {...base(p)} stroke="none" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.2" /><rect x="13.5" y="5" width="4.5" height="14" rx="1.2" /></svg>);
 export const Play = (p: P) => (<svg {...base(p)} stroke="none" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z" /></svg>);
 export const Note = (p: P) => (<svg {...base(p)} stroke="none" fill="currentColor"><path d="M10 4.5 19 2.5v12.2a3 3 0 1 1-2-2.8V6.6l-5 1.1v9.5a3 3 0 1 1-2-2.8z" /></svg>);
 export const Book = (p: P) => (<svg {...base(p)}><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z" /><path d="M4 20a2 2 0 0 0 2 1h13v-3" /></svg>);
