@@ -2,6 +2,7 @@
 // Every model shares the same parts (neck, frets, headstock, strings, hardware) and differs in body,
 // electronics and hardware, so the drawings stay consistent wherever they appear.
 import { fretDist, smooth, smoothClosed, type Pt } from './geometry';
+import { REF_BODY, REF_GUARD, REF_HEAD, REF_KEYS, REF_POSTS } from './strat-ref';
 
 export type ModelId = 's' | 'single' | 'super' | 'semi' | 'acoustic';
 
@@ -36,11 +37,16 @@ export interface Model {
   glow: [number, number, number];
   viewBox: [number, number, number, number];
   inlays: number[];
+  /** Exact outlines (used instead of the smoothed points when present). */
+  bodyD?: string;
+  headD?: string;
+  keysD?: string[];
+  postsAt?: Pt[];
 }
 
 // ---------- Models ----------
-// S-style outline and pickguard measured from the Wikimedia Commons drawing "Red Fender Stratocaster.svg"
-// (calibrated on its fret positions: 1 mm per unit, nut at y = 200) and cross-checked against photos.
+// S-style outline sampled from the reference drawing (see strat-ref.ts for the exact paths, which the
+// S model draws). The sampled points are kept to derive the superstrat outline.
 const S_BODY: Pt[] = [
   [-27.6, 598.1], [-36.5, 607.9], [-53.2, 609.8], [-68.2, 605.5], [-86.1, 588.9], [-91.4, 577.4], [-94.7, 552.7], [-101.4, 533.7],
   [-120, 536.6], [-132.3, 552.2], [-138.1, 569.9], [-140.4, 589.8], [-140.1, 594.8], [-138.3, 609.8], [-134.1, 632.2], [-126.6, 658.9],
@@ -53,17 +59,6 @@ const S_BODY: Pt[] = [
   [141, 645.2], [139.3, 624.5], [132.6, 605.6], [120.4, 596.1], [105.9, 601.2], [100.7, 620.2], [97.7, 631.7], [81.2, 650.8],
   [58.7, 656.6], [39.6, 651.8], [30.3, 642.3], [30.3, 623.5], [30.2, 604.6], [24.1, 590.1], [5.3, 589.9], [-13.6, 589.7],
 ];
-const S_GUARD = smoothClosed([
-  [115.4, 610.2], [112.4, 628.4], [106, 644.3], [94.1, 658.9], [74.7, 668], [54.8, 669.1], [39.3, 665.4],
-  [30.2, 661.3], [9.5, 652.4], [-17.2, 641.3], [-42.7, 630.9], [-53.3, 638.5],
-  [-52, 647.5], [-48.8, 660.9], [-46.2, 677.6], [-46.6, 696.9], [-48.5, 711.3], [-50.6, 722.6], [-53.8, 733.7], [-59, 747.6],
-  [-66.9, 767.3], [-72.4, 788.1], [-73.3, 805.5], [-71.4, 819.1], [-68.4, 828.3], [-65.1, 834.5], [-55.6, 842.9], [-41, 846],
-  [-37, 836], [-21.1, 833.6], [7.9, 833.8], [36, 834.2], [39.2, 847.5], [48.5, 847.8],
-  [66.7, 849.5], [83, 853.6], [94.3, 861.3], [109.6, 872.7], [123.5, 883.4], [130.1, 888.5], [139.5, 889.8], [149.9, 878.4],
-  [148.5, 866.7], [143.9, 850.2], [137.2, 831.6], [129.9, 813.5], [123.2, 798.5], [116.8, 786.6], [112.9, 777.5],
-  [107.4, 761.9], [103.4, 743.5], [103.7, 726], [109.3, 705.9], [115.3, 690], [120.2, 678.5], [124.1, 666.6],
-  [127.7, 649.4], [127.6, 630.8], [121.8, 615.3],
-], 1);
 
 // Single-cut: bass shoulder meets the neck ≈ 16.5th fret; cutaway horn tip ≈ 19.5th fret, only ~40 mm above the cutaway floor.
 const SINGLE_BODY: Pt[] = [
@@ -114,7 +109,8 @@ const ACOUSTIC_BODY: Pt[] = [
 export const MODELS: Record<ModelId, Model> = {
   s: {
     id: 's', nutY: 200, scale: 648, frets: 21, nutHalf: 21, endHalf: 28, heel: 668, headstock: 'inline',
-    body: S_BODY, bodyClose: ' L-27.6 598.1Z', finish: 'burst', guard: { d: S_GUARD, color: 'cream' },
+    body: S_BODY, bodyClose: ' L-27.6 598.1Z', finish: 'burst', guard: { d: `${REF_GUARD} Z`, color: 'cream' },
+    bodyD: `${REF_BODY} Z`, headD: `${REF_HEAD} Z`, keysD: REF_KEYS, postsAt: REF_POSTS,
     pickups: [{ kind: 'single', y: 689.3 }, { kind: 'single', y: 749.1 }, { kind: 'single', y: 805.3, angle: 9.7 }],
     bridge: 'trem', knobs: [[56, 815.4], [95.3, 836], [129.7, 865]], knobStyle: 'cream',
     switch: { kind: 'blade', x: 98.4, y: 792.2, angle: 45 }, jack: { x: 95.7, y: 904.5, angle: 36, kind: 'plate' },
@@ -161,6 +157,7 @@ export const MODELS: Record<ModelId, Model> = {
 };
 
 // ---------- Geometry helpers ----------
+export const bodyPath = (m: Model) => m.bodyD ?? smooth(m.body) + m.bodyClose;
 export const fretY = (m: Model, n: number) => m.nutY + fretDist(n, m.scale);
 export const saddleY = (m: Model) => m.nutY + m.scale;
 export const boardEnd = (m: Model) => fretY(m, m.frets) + 11;
@@ -178,6 +175,7 @@ export function stringX(m: Model, s: number, y: number) {
 
 /** Tuner post positions for string 0 (low E) … 5 (high e). */
 export function posts(m: Model): Pt[] {
+  if (m.postsAt) return m.postsAt;
   const n = m.nutY;
   if (m.headstock === 'three') return [[-28, n - 42], [-32, n - 88], [-35, n - 134], [35, n - 134], [32, n - 88], [28, n - 42]];
   // Six-in-line posts sit on a diagonal, nearest the nut for low E (measured from the reference).
@@ -185,6 +183,7 @@ export function posts(m: Model): Pt[] {
 }
 
 export function headstockPath(m: Model): string {
+  if (m.headD) return m.headD;
   const n = m.nutY;
   const h = m.nutHalf;
   const at = (pts: Pt[]) => pts.map(([x, y]) => [x, n + y] as const);
@@ -216,7 +215,7 @@ export function GuitarDefs({ id, m }: { id: string; m: Model }) {
       <radialGradient id={`${id}-finish`} cx={cx} cy={cy} r={r} gradientUnits="userSpaceOnUse">
         {FINISH[m.finish].map(([c, o], i) => <stop key={i} offset={o} stop-color={c} />)}
       </radialGradient>
-      <clipPath id={`${id}-bodyclip`}><path d={smooth(m.body) + m.bodyClose} /></clipPath>
+      <clipPath id={`${id}-bodyclip`}><path d={bodyPath(m)} /></clipPath>
       <radialGradient id={`${id}-carve`} cx="-30" cy="830" r="190" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="#fff" stop-opacity=".2" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
       </radialGradient>
@@ -330,7 +329,7 @@ export function GuitarArt({ id, m }: { id: string; m: Model }) {
   const nut = m.nutY;
   const be = boardEnd(m);
   const sy = saddleY(m);
-  const bodyD = smooth(m.body) + m.bodyClose;
+  const bodyD = bodyPath(m);
   const nh = (y: number) => neckHalf(m, y);
   const board = `M${-nh(nut)} ${nut} L${-nh(be)} ${be - 2} Q0 ${be + 6} ${nh(be)} ${be - 2} L${nh(nut)} ${nut}Z`;
   const neck = `M${-nh(nut) - 0.9} ${nut} L${-nh(m.heel) - 0.9} ${m.heel} Q0 ${m.heel + 9} ${nh(m.heel) + 0.9} ${m.heel} L${nh(nut) + 0.9} ${nut}Z`;
@@ -481,11 +480,25 @@ export function GuitarArt({ id, m }: { id: string; m: Model }) {
       {/* Headstock */}
       <path d={headstockPath(m)} fill="#000" opacity=".16" transform="translate(2 3)" />
       <path d={headstockPath(m)} fill={three ? g('dark') : g('maple')} stroke={three ? '#000' : '#a77c45'} stroke-width="0.9" />
-      {!three && (
+      {!three && !m.headD && (
         <text x="30" y={nut - 118} transform={`rotate(-76 30 ${nut - 118})`} text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="13" fill="#6f4a26" opacity=".75">fretwork</text>
       )}
       {three && <text x="0" y={nut - 152} text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="12" fill="#e9dcc0" opacity=".9">fretwork</text>}
+      {m.keysD && m.keysD.map((d, s) => (
+        <g key={`k${s}`}>
+          <path d={d} fill="#000" opacity=".22" transform="translate(0.8 1.4)" />
+          <path d={d} fill={g('chromeh')} stroke="#7e858d" stroke-width="0.7" />
+        </g>
+      ))}
       {P.map(([x, y], s) => {
+        if (m.keysD) {
+          return (
+            <g key={s}>
+              <circle cx={x} cy={y} r="5.8" fill={g('chrome')} stroke="#7e858d" stroke-width="0.7" />
+              <circle cx={x} cy={y} r="2.8" fill="#8c939a" stroke="#5f666d" stroke-width="0.6" />
+            </g>
+          );
+        }
         if (!three) {
           const kx = x - 17, ky = y - 11;
           return (

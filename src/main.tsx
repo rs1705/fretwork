@@ -88,3 +88,11 @@ function App() {
 }
 
 render(<App />, document.getElementById('app')!);
+
+// Look for a new version whenever the app comes back into view and once an hour while it stays open,
+// so a fresh deploy reaches people without them having to reload twice.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  const check = () => navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => undefined);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void check(); });
+  setInterval(check, 60 * 60 * 1000);
+}

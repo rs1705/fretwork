@@ -1,6 +1,5 @@
 // The S-style guitar with numbered callouts (labels) or a highlighted part (quizzes).
-import { GuitarArt, GuitarDefs, MODELS, boardEnd, fretY, headstockPath, neckHalf, posts, saddleY, stringX } from './Guitars';
-import { smooth } from './geometry';
+import { GuitarArt, GuitarDefs, MODELS, bodyPath, boardEnd, fretY, headstockPath, neckHalf, posts, saddleY, stringX } from './Guitars';
 
 export type Part =
   | 'headstock' | 'tuners' | 'nut' | 'fretboard' | 'frets' | 'inlays' | 'body' | 'pickups' | 'selector'
@@ -30,12 +29,12 @@ export const PART_INFO: Record<Part, { name: string; what: string }> = {
 const m = MODELS.s;
 const SY = saddleY(m);
 const mid = (n: number) => (fretY(m, n - 1) + fretY(m, n)) / 2;
-const BODY_D = smooth(m.body) + m.bodyClose;
+const BODY_D = bodyPath(m);
 
 /** Where each part's leader line points. */
 const ANCHOR: Record<Part, [number, number]> = {
-  headstock: [30, 100],
-  tuners: [-44, 124],
+  headstock: [24, 112],
+  tuners: [-29, 110],
   nut: [-10, 197],
   neck: [-24, 300],
   fretboard: [8, 330],
@@ -65,7 +64,7 @@ function Hot({ part }: { part: Part }) {
   const st = { fill: 'rgba(255, 46, 99, .16)', stroke: 'var(--hl)', 'stroke-width': 4, class: 'hot' } as const;
   switch (part) {
     case 'headstock': return <path d={headstockPath(m)} {...st} />;
-    case 'tuners': return <g>{P.map(([x, y], i) => <circle key={i} cx={x - 21} cy={y - 14} r="12" {...st} />)}</g>;
+    case 'tuners': return <g>{P.map(([x, y], i) => <circle key={i} cx={x - 19} cy={y - 7} r="12" {...st} />)}</g>;
     case 'nut': return <rect x="-27" y={m.nutY - 10} width="54" height="16" rx="5" {...st} />;
     case 'neck':
     case 'fretboard': return <path d={`M${-neckHalf(m, m.nutY)} ${m.nutY} L${-neckHalf(m, be)} ${be} L${neckHalf(m, be)} ${be} L${neckHalf(m, m.nutY)} ${m.nutY}Z`} {...st} />;
